@@ -191,3 +191,47 @@
     .landing-stats { grid-template-columns: 1fr; }
     .landing-hero-end { top: 40px; }
 }
+
+/* ------------------------------------------------------------------ */
+/* Video modal                                                         */
+/* ------------------------------------------------------------------ */
+
+.video-modal {
+    width: min(860px, calc(100vw - 2rem), calc((100vh - 8rem) * 16 / 9));
+    margin: auto;
+    border: none;
+    border-radius: var(--radius-md);
+    background: var(--paper-card);
+}
+
+.video-modal::backdrop { background: rgba(15, 15, 15, 0.7); }
+
+.video-modal-content { padding: 0.5rem 1rem 1rem; }
+
+.video-modal-close {
+    display: block;
+    width: 40px;
+    height: 40px;
+    margin: 0 -0.5rem 0.25rem auto;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--ink-muted);
+    font-size: 1.75rem;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.video-modal-close:hover {
+    background: var(--paper-warm);
+    color: var(--ink);
+}
+
+.video-modal-frame {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--ink);
+}

@@ -20,7 +20,7 @@
     </p>
     <div class="landing-hero-actions">
         <a href="{{ url_for('register') }}" class="landing-hero-btn">Create free account</a>
-        <a href="#how-it-works" class="landing-hero-btn">See how it works</a>
+        <a href="#how-it-works" id="open-video-modal" class="landing-hero-btn">See how it works</a>
     </div>
 
     <div class="landing-preview">
@@ -88,4 +88,21 @@
     </div>
 </section>
 
+<!-- To change the video, replace the ID after /embed/ in data-src -->
+<dialog id="video-modal" class="video-modal" aria-label="See how Spendly works">
+    <div class="video-modal-content">
+        <button type="button" id="close-video-modal" class="video-modal-close" aria-label="Close video">&times;</button>
+        <iframe id="video-modal-frame" class="video-modal-frame"
+                data-src="https://www.youtube.com/embed/aqz-KE-bpKQ"
+                title="How Spendly works"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                referrerpolicy="strict-origin-when-cross-origin"
+                allowfullscreen></iframe>
+    </div>
+</dialog>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/landing.js') }}"></script>
 {% endblock %}
