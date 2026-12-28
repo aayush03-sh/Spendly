@@ -566,6 +566,11 @@ a { color: inherit; text-decoration: none; }
 
 .legal-card li::marker { color: var(--accent); }
 
+.legal-card a {
+    color: var(--accent);
+    font-weight: 500;
+}
+
 /* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
