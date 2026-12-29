@@ -1,5 +1,80 @@
-# Students will write this file in Step 1 — Database Setup
-# This file should contain:
-#   get_db()   — returns a SQLite connection with row_factory and foreign keys enabled
-#   init_db()  — creates all tables using CREATE TABLE IF NOT EXISTS
-#   seed_db()  — inserts sample data for development
+import sqlite3
+from contextlib import closing
+from datetime import date
+from pathlib import Path
+
+from werkzeug.security import generate_password_hash
+
+DB_PATH = Path(__file__).resolve().parent.parent / "expense_tracker.db"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT NOT NULL,
+    email         TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    password_hash TEXT NOT NULL,
+    created_at    TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS expenses (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    amount      REAL NOT NULL CHECK (amount > 0),
+    category    TEXT NOT NULL,
+    date        TEXT NOT NULL,
+    description TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+"""
+
+# (day of month, amount in rupees, category, description)
+SAMPLE_EXPENSES = [
+    (1, 1450.00, "Bills", "Electricity bill"),
+    (3, 320.50, "Food", "Lunch with friends"),
+    (5, 180.00, "Transport", "Metro card top-up"),
+    (8, 640.00, "Health", "Pharmacy"),
+    (11, 499.00, "Entertainment", "Movie tickets"),
+    (15, 1899.00, "Shopping", "Running shoes"),
+    (18, 860.75, "Food", "Weekly groceries"),
+    (21, 250.00, "Other", "Birthday gift"),
+]
+
+
+def get_db():
+    """Return a connection to the database. The caller must close it."""
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    # SQLite leaves foreign keys off by default, and the setting is per connection.
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db():
+    """Create any tables that don't exist yet."""
+    with closing(get_db()) as conn:
+        conn.executescript(SCHEMA)
+
+
+def seed_db():
+    """Insert a demo user and sample expenses, unless there are users already."""
+    # "with conn" commits or rolls back but doesn't close, hence closing().
+    with closing(get_db()) as conn, conn:
+        if conn.execute("SELECT 1 FROM users LIMIT 1").fetchone():
+            return
+
+        user_id = conn.execute(
+            "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+            ("Demo User", "demo@spendly.com", generate_password_hash("demo123")),
+        ).lastrowid
+
+        # Dates fall in the current month, capped at today so none are in the future.
+        today = date.today()
+        conn.executemany(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            [
+                (user_id, amount, category,
+                 today.replace(day=min(day, today.day)).isoformat(), description)
+                for day, amount, category, description in SAMPLE_EXPENSES
+            ],
+        )
