@@ -22,9 +22,10 @@ Database tests point `db.DB_PATH` at a temporary file, so they never touch the d
 
 ## Current state
 
-- **Working:** the landing, terms and privacy pages. `/login` and `/register` render their forms, but the routes only accept GET, so submitting either form (both use `method="POST"`) returns 405.
+- **Working:** the landing, terms and privacy pages, and registration (Step 2). `POST /register` validates the form, creates the user and redirects to `/login?registered=1`, which shows a success notice; it does not sign the user in.
+- **Login (Step 3, not done):** `/login` renders its form, but the route only accepts GET, so submitting it returns 405.
 - **Stubbed in `app.py`:** `/logout` (Step 3), `/profile` (Step 4), `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8) and `/expenses/<id>/delete` (Step 9) return placeholder strings.
-- **Database (Step 1, done):** `database/db.py` provides `get_db()` (the caller must close the connection), `init_db()` and `seed_db()` for the `users` and `expenses` tables. `python app.py` runs the last two at startup; importing `app` or using `flask run` does not. Seeding is skipped once any user exists. The demo login is `demo@spendly.com` / `demo123`. The file is `expense_tracker.db` in the repo root (gitignored); no route uses it yet.
+- **Database (Step 1, done):** `database/db.py` provides `get_db()` (the caller must close the connection), `init_db()`, `seed_db()` and `create_user()` for the `users` and `expenses` tables. `python app.py` runs `init_db()` and `seed_db()` at startup; importing `app` or using `flask run` does not, so registering fails until `python app.py` has created the tables once. Seeding is skipped once any user exists. The demo login is `demo@spendly.com` / `demo123`. The file is `expense_tracker.db` in the repo root (gitignored); only `/register` uses it so far.
 
 ## Architecture
 
