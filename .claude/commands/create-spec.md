@@ -11,8 +11,9 @@ allowed-tools: Read, Write, Glob
 You are a senior developer planning a new feature for the Spendly expense tracker. Always follow the rules in CLAUDE.md.
 
 User input: $ARGUMENTS
+#step1 - Run the 'git status' and checkout for uncommitted,unstagged or untracked fikes.If any exist ,stop immediately and tell the user to commit or slash changes before proceeding.do not CONTINUE until the working directory is clean.
 
-#Step 1 - Parse the arguments From SARGUMENTS extract:
+#Step 2 - Parse the arguments From SARGUMENTS extract:.
 
 1. `step_number` 202, 11-11 zero-padded to 2 digits:
 
@@ -33,7 +34,21 @@ If you cannot infer these from $ARGUMENTS, ask the user
 
 to clarify before proceeding.
 
-##Step 2 Research the codebb
+##Step 3 Check branch name is not taken
+Run 'git branch' to list existing branches.
+if 'branch_name' is already taken append a number:'feature/registration-01','feature/registration-02' etc.
+
+#Step 4 Switch tpo main and pull latest Run:
+'''
+git checkout main
+git pull origin main
+'''
+Step 5 Create and switch to the feature branch
+Run:
+'''
+git checkout -b <branch_name>
+''
+Step 6 :Research the codebb
 
 Read these files before writing the spec:
 
@@ -45,7 +60,7 @@ database/db.py - existing schema and functions
 
 - All files in .claude/specs/ - avoid duplicating existing specs.
 
-## Step 3 - Write the spec
+## Step 7 - Write the spec
 
 Generate a spec document with this exact structure:
 
@@ -114,13 +129,13 @@ All templates extend base.html
 #Definition of done
 
 A specific testable checklist. Each item must be something that can be verified by running the app.
-## Step 4 - Save the spec
+## Step 8 - Save the spec
 
 Save to: .claude/specs/
 
 <step_number>-<feature_slug>.md
 
-#Step 5 - Report to the user
+#Step 9- Report to the user
 
 Print a short summary in this exact format:
 
