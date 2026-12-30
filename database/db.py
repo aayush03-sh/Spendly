@@ -78,3 +78,15 @@ def seed_db():
                 for day, amount, category, description in SAMPLE_EXPENSES
             ],
         )
+
+
+def create_user(name, email, password):
+    """Insert a user and return their id.
+
+    Raises sqlite3.IntegrityError if the email is already registered.
+    """
+    with closing(get_db()) as conn, conn:
+        return conn.execute(
+            "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+            (name, email, generate_password_hash(password)),
+        ).lastrowid
