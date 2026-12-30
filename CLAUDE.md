@@ -23,14 +23,16 @@ Database tests point `db.DB_PATH` at a temporary file, so they never touch the d
 ## Current state
 
 - **Working:** the landing, terms and privacy pages, and registration (Step 2). `POST /register` validates the form, creates the user and redirects to `/login?registered=1`, which shows a success notice; it does not sign the user in.
-- **Login (Step 3, not done):** `/login` renders its form, but the route only accepts GET, so submitting it returns 405.
-- **Stubbed in `app.py`:** `/logout` (Step 3), `/profile` (Step 4), `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8) and `/expenses/<id>/delete` (Step 9) return placeholder strings.
-- **Database (Step 1, done):** `database/db.py` provides `get_db()` (the caller must close the connection), `init_db()`, `seed_db()` and `create_user()` for the `users` and `expenses` tables. `python app.py` runs `init_db()` and `seed_db()` at startup; importing `app` or using `flask run` does not, so registering fails until `python app.py` has created the tables once. Seeding is skipped once any user exists. The demo login is `demo@spendly.com` / `demo123`. The file is `expense_tracker.db` in the repo root (gitignored); only `/register` uses it so far.
+- **Login and logout (Step 3, done):** `POST /login` checks the credentials, stores `user_id` in the session and redirects to `/` (`/profile` is still a stub). `/logout` accepts POST only. Signed-in users who open `/login` or `/register` are redirected to `/`. There is no `login_required` helper yet.
+- **Stubbed in `app.py`:** `/profile` (Step 4), `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8) and `/expenses/<id>/delete` (Step 9) return placeholder strings.
+- **Database (Step 1, done):** `database/db.py` provides `get_db()` (the caller must close the connection), `init_db()`, `seed_db()`, `create_user()`, `get_user_by_email()` and `get_user_by_id()` for the `users` and `expenses` tables. `python app.py` runs `init_db()` and `seed_db()` at startup; importing `app` or using `flask run` does not, so registering and signing in fail until `python app.py` has created the tables once. Seeding is skipped once any user exists. The demo login is `demo@spendly.com` / `demo123`. The file is `expense_tracker.db` in the repo root (gitignored); no route uses the `expenses` table yet.
 
 ## Architecture
 
 - All routes live in `app.py` on a module-level `app`; there is no app factory and there are no blueprints.
-- Every page extends `templates/base.html`, which provides the navbar, footer and the blocks `title`, `head`, `content` and `scripts`. The navbar always shows the signed-out links; there is no session handling yet.
+- Every page extends `templates/base.html`, which provides the navbar, footer and the blocks `title`, `head`, `content` and `scripts`. The navbar shows the user's name and "Sign out" when `g.user` is set, and the signed-out links otherwise.
+- `load_current_user()` in `app.py` runs before every request and sets `g.user` to the signed-in user's row or `None`. It only queries the database when the session has a `user_id`.
+- The session key comes from the `SECRET_KEY` environment variable. Without it, a random key is generated at startup, so every server restart (including debug reloads) signs users out. Never commit a key.
 - `login.html` and `register.html` already display an `error` variable when the route passes one. Field names are `email` and `password`, plus `name` on register.
 - `static/js/main.js` loads on every page. Page-specific scripts go in their own file, loaded through the `scripts` block (see `landing.js`).
 - All styles are in the single file `static/css/style.css`, split by section comments, with design tokens as CSS variables in `:root`. Landing page styles were deliberately merged into it, so don't add a separate per-page stylesheet.

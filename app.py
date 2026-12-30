@@ -1,11 +1,19 @@
+import os
 import re
+import secrets
 import sqlite3
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, g, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash
 
-from database.db import create_user, init_db, seed_db
+from database.db import create_user, get_user_by_email, get_user_by_id, init_db, seed_db
 
 app = Flask(__name__)
+# The key signs the session cookie, so it must never be committed. The random
+# fallback signs everyone out whenever the server restarts.
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex()
+# Stops other sites from submitting the logout form with the user's cookie.
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 # Only catches obvious mistakes; it doesn't prove the address exists.
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
@@ -23,6 +31,18 @@ def registration_error(name, email, password):
     return None
 
 
+@app.before_request
+def load_current_user():
+    """Set g.user to the signed-in user's row, or None."""
+    g.user = None
+    if request.endpoint == "static" or "user_id" not in session:
+        return
+    g.user = get_user_by_id(session["user_id"])
+    if g.user is None:
+        # The account was deleted after signing in.
+        session.clear()
+
+
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
@@ -34,6 +54,8 @@ def landing():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if g.user:
+        return redirect(url_for("landing"))
     if request.method == "GET":
         return render_template("register.html")
 
@@ -54,9 +76,37 @@ def register():
     return render_template("register.html", error=error, name=name, email=email), status
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    return render_template("login.html")
+    if g.user:
+        return redirect(url_for("landing"))
+    if request.method == "GET":
+        return render_template("login.html")
+
+    email = request.form.get("email", "").strip()
+    password = request.form.get("password", "")
+
+    if not email or not password.strip():
+        error = "Please fill in all fields."
+        status = 400
+    else:
+        user = get_user_by_email(email)
+        if user and check_password_hash(user["password_hash"], password):
+            session.clear()
+            session["user_id"] = user["id"]
+            return redirect(url_for("landing"))
+        # Same message either way, so it doesn't reveal which part was wrong.
+        error = "Incorrect email or password."
+        status = 401
+
+    return render_template("login.html", error=error, email=email), status
+
+
+# POST only, so a link or image on another site can't sign the user out.
+@app.route("/logout", methods=["POST"])
+def logout():
+    session.clear()
+    return redirect(url_for("landing"))
 
 
 @app.route("/terms")
@@ -72,11 +122,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/logout")
-def logout():
-    return "Logout — coming in Step 3"
-
 
 @app.route("/profile")
 def profile():

@@ -90,3 +90,15 @@ def create_user(name, email, password):
             "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
             (name, email, generate_password_hash(password)),
         ).lastrowid
+
+
+def get_user_by_email(email):
+    """Return the user's row, or None. Letter case is ignored."""
+    with closing(get_db()) as conn:
+        return conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
+
+
+def get_user_by_id(user_id):
+    """Return the user's row, or None."""
+    with closing(get_db()) as conn:
+        return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
