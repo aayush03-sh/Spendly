@@ -2,11 +2,20 @@ import os
 import re
 import secrets
 import sqlite3
+from datetime import date, datetime
 
 from flask import Flask, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_user_by_email, get_user_by_id, init_db, seed_db
+from database.db import (
+    create_user,
+    get_expense_summary,
+    get_recent_expenses,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 # The key signs the session cookie, so it must never be committed. The random
@@ -43,6 +52,19 @@ def load_current_user():
         session.clear()
 
 
+@app.template_filter("rupees")
+def format_rupees(amount):
+    """Format 6099.25 as ₹6,099.25."""
+    return f"₹{amount:,.2f}"
+
+
+@app.template_filter("short_date")
+def format_short_date(value):
+    """Format "2026-12-05" as 5 Dec 2026."""
+    day = date.fromisoformat(value)
+    return f"{day.day} {day:%b %Y}"
+
+
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
@@ -55,7 +77,7 @@ def landing():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if g.user:
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
     if request.method == "GET":
         return render_template("register.html")
 
@@ -79,7 +101,7 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if g.user:
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
     if request.method == "GET":
         return render_template("login.html")
 
@@ -94,7 +116,7 @@ def login():
         if user and check_password_hash(user["password_hash"], password):
             session.clear()
             session["user_id"] = user["id"]
-            return redirect(url_for("landing"))
+            return redirect(url_for("profile"))
         # Same message either way, so it doesn't reveal which part was wrong.
         error = "Incorrect email or password."
         status = 401
@@ -107,6 +129,19 @@ def login():
 def logout():
     session.clear()
     return redirect(url_for("landing"))
+
+
+@app.route("/profile")
+def profile():
+    if g.user is None:
+        return redirect(url_for("login"))
+
+    return render_template(
+        "profile.html",
+        member_since=f"{datetime.fromisoformat(g.user['created_at']):%B %Y}",
+        summary=get_expense_summary(g.user["id"]),
+        expenses=get_recent_expenses(g.user["id"]),
+    )
 
 
 @app.route("/terms")
@@ -122,11 +157,6 @@ def privacy():
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/profile")
-def profile():
-    return "Profile page — coming in Step 4"
-
 
 @app.route("/expenses/add")
 def add_expense():

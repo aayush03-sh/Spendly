@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Your profile — Spendly{% endblock %}
+
+{% block content %}
+
+<section class="profile-section">
+    <div class="profile-container">
+
+        <div class="profile-card profile-account">
+            <span class="profile-avatar" aria-hidden="true">{{ g.user.name[0] | upper }}</span>
+            <div class="profile-identity">
+                <h1 class="profile-name">{{ g.user.name }}</h1>
+                <p class="profile-email">{{ g.user.email }}</p>
+                <p class="profile-since">Member since {{ member_since }}</p>
+            </div>
+        </div>
+
+        <dl class="profile-stats">
+            <div class="profile-card">
+                <dt class="profile-stat-label">Total spent</dt>
+                <dd class="profile-stat-value">{{ summary.total | rupees }}</dd>
+            </div>
+            <div class="profile-card">
+                <dt class="profile-stat-label">Number of expenses</dt>
+                <dd class="profile-stat-value">{{ summary["count"] }}</dd>
+            </div>
+            <div class="profile-card">
+                <dt class="profile-stat-label">Top category</dt>
+                <dd class="profile-stat-value">{{ summary.top_category or "—" }}</dd>
+            </div>
+        </dl>
+
+        <section class="profile-card">
+            <h2 class="profile-heading">Recent expenses</h2>
+            {% if expenses %}
+            <div class="profile-table-wrap">
+                <table class="profile-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Description</th>
+                            <th scope="col">Category</th>
+                            <th scope="col" class="profile-amount">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for expense in expenses %}
+                        <tr>
+                            <td class="profile-date">{{ expense.date | short_date }}</td>
+                            <td>{{ expense.description or "—" }}</td>
+                            <td>{{ expense.category }}</td>
+                            <td class="profile-amount">{{ expense.amount | rupees }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="profile-empty">No expenses yet.</p>
+            {% endif %}
+        </section>
+
+    </div>
+</section>
+
+{% endblock %}

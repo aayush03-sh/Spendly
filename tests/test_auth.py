@@ -30,7 +30,7 @@ def is_signed_in(client):
 def test_login_starts_session(client):
     response = login(client)
     assert response.status_code == 302
-    assert response.location == "/"
+    assert response.location == "/profile"
 
     with client.session_transaction() as session:
         assert dict(session) == {"user_id": db.get_user_by_email(EMAIL)["id"]}
@@ -103,7 +103,7 @@ def test_signed_in_user_redirected_from_auth_pages(client, path):
     data = {"name": "New", "email": "new@example.com", "password": "another-pass"}
     for response in (client.get(path), client.post(path, data=data)):
         assert response.status_code == 302
-        assert response.location == "/"
+        assert response.location == "/profile"
     assert db.get_user_by_email("new@example.com") is None
 
 
