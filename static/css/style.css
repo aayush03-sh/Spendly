@@ -602,6 +602,136 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ------------------------------------------------------------------ */
+/* Profile page                                                        */
+/* ------------------------------------------------------------------ */
+
+.profile-section { padding: 3rem 2rem; }
+
+.profile-container {
+    max-width: 900px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+}
+
+.profile-card {
+    background: var(--paper-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.5rem;
+}
+
+.profile-account {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.profile-avatar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    border-radius: 50%;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+}
+
+.profile-identity {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.profile-name {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    font-weight: 400;
+    line-height: 1.2;
+    margin-bottom: 0.25rem;
+}
+
+.profile-email { color: var(--ink-soft); }
+
+.profile-since {
+    font-size: 0.875rem;
+    color: var(--ink-muted);
+}
+
+.profile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem;
+}
+
+.profile-stat-label {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+}
+
+.profile-stat-value {
+    font-family: var(--font-display);
+    font-size: 1.75rem;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.profile-heading {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    font-weight: 400;
+    margin-bottom: 1rem;
+}
+
+/* The table scrolls inside its card, so the page never scrolls sideways. */
+.profile-table-wrap { overflow-x: auto; }
+
+.profile-table {
+    width: 100%;
+    min-width: 500px;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.profile-table th,
+.profile-table td {
+    padding: 0.75rem;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.profile-table th {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+    border-bottom: 1px solid var(--border);
+}
+
+.profile-table td { border-bottom: 1px solid var(--border-soft); }
+.profile-table tbody tr:last-child td { border-bottom: none; }
+.profile-table tbody tr:hover { background: var(--paper); }
+
+.profile-table .profile-date { white-space: nowrap; }
+
+.profile-table .profile-amount {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-empty {
+    padding: 2rem 0;
+    text-align: center;
+    color: var(--ink-muted);
+}
+
+/* ------------------------------------------------------------------ */
 /* Responsive                                                          */
 /* ------------------------------------------------------------------ */
 
@@ -619,10 +749,12 @@ a { color: inherit; text-decoration: none; }
 }
 
 @media (max-width: 600px) {
-    .nav-links a:not(.nav-cta) { display: none; }
+    .nav-links a:not(.nav-cta, .nav-user) { display: none; }
     .hero { padding: 3rem 1rem 2rem; }
     .legal-section { padding: 3rem 1rem; }
     .legal-card { padding: 1.5rem; }
+    .profile-section { padding: 2rem 1rem; }
+    .profile-stats { grid-template-columns: 1fr; }
 }
 
 
