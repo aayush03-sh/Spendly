@@ -2,7 +2,7 @@
 
 ## Overview
 
-Registration lets a visitor create a Spendly account with their name, email and password. The `/register` page already renders a form, but the route only accepts GET, so submitting it returns 405. This step makes the form work: it validates the input, hashes the password, stores the user in the `users` table from Step 1, and sends the visitor to the login page. It is the first route to use the database, and it comes before login (Step 3) because login needs real accounts to check against. Registration does not sign the user in; sessions belong to Step 3.
+Registration lets a visitor create a Spendly account with their name, email and password. The `/register` page already renders a form, but the route only accepts GET, so submitting it returns 405. This step makes the form work: it validates the input, hashes the password, stores the user in the `users` table from Step 1, and shown a success message and then sends the visitor to the login page. It is the first route to use the database, and it comes before login (Step 3) because login needs real accounts to check against. Registration does not sign the user in; sessions belong to Step 3.
 
 ## Depends on
 

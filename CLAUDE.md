@@ -39,3 +39,16 @@ Database tests point `db.DB_PATH` at a temporary file, so they never touch the d
 - `static/js/main.js` loads on every page. Page-specific scripts go in their own file, loaded through the `scripts` block (see `landing.js`).
 - All styles are in the single file `static/css/style.css`, split by section comments, with design tokens as CSS variables in `:root`. Landing page styles were deliberately merged into it, so don't add a separate per-page stylesheet.
 - The landing hero uses the `landing-*` classes, with its own colors scoped on `.landing-hero`. The older `.hero*` and `.mock-*` rules in `style.css` are left over from the previous design and no template uses them.
+
+## Subagents
+
+Project subagents live in `.claude/agents/`. After implementing any feature, invoke them in this order:
+
+1. `spendly-test-writer` writes the feature's pytest cases from its spec in `.claude/specs/`, not from the implementation. Give it the spec path, and don't describe how the code works.
+2. `spendly-test-runner` runs those tests and explains any failures. It edits nothing.
+3. `spendly-security-reviewer` and `spendly-quality-reviewer` review the diff once the tests pass. They can run at the same time and edit nothing.
+4. `spendly-reviewer` checks the diff against the spec and this file. It reports findings and edits nothing.
+
+`/test-feature <spec-name>` runs steps 1 and 2, and `/code-review-feature <spec-name>` runs step 3. `/ship-feature` commits, pushes and prepares the pull request; only the user starts it.
+
+When a spec-based test fails, fix the code or clarify the spec; don't weaken the test to match the code.
