@@ -725,6 +725,45 @@ a { color: inherit; text-decoration: none; }
     font-variant-numeric: tabular-nums;
 }
 
+.profile-categories {
+    display: grid;
+    gap: 1.25rem;
+    list-style: none;
+}
+
+.profile-category {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto 3rem;
+    gap: 0.4rem 0.75rem;
+    font-size: 0.9rem;
+}
+
+.profile-category-name { overflow-wrap: anywhere; }
+
+.profile-category-amount,
+.profile-category-pct {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.profile-category-pct { color: var(--ink-muted); }
+
+.profile-category-bar {
+    grid-column: 1 / -1;
+    appearance: none;
+    width: 100%;
+    height: 0.5rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--accent-light);
+    overflow: hidden;
+}
+
+/* Browsers need separate rules here: one unknown selector voids a whole list. */
+.profile-category-bar::-webkit-progress-bar { background: var(--accent-light); }
+.profile-category-bar::-webkit-progress-value { background: var(--accent); }
+.profile-category-bar::-moz-progress-bar { background: var(--accent); }
+
 .profile-empty {
     padding: 2rem 0;
     text-align: center;

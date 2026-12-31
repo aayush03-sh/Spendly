@@ -102,32 +102,3 @@ def get_user_by_id(user_id):
     """Return the user's row, or None."""
     with closing(get_db()) as conn:
         return conn.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
-
-
-def get_expense_summary(user_id):
-    """Return the user's total spent, number of expenses and top category.
-
-    The top category has the highest total, and is None without any expenses.
-    """
-    with closing(get_db()) as conn:
-        rows = conn.execute(
-            "SELECT category, SUM(amount) AS total, COUNT(*) AS count "
-            "FROM expenses WHERE user_id = ? "
-            "GROUP BY category ORDER BY total DESC, category",
-            (user_id,),
-        ).fetchall()
-    return {
-        "total": sum(row["total"] for row in rows),
-        "count": sum(row["count"] for row in rows),
-        "top_category": rows[0]["category"] if rows else None,
-    }
-
-
-def get_recent_expenses(user_id, limit=5):
-    """Return the user's latest expenses, newest first."""
-    with closing(get_db()) as conn:
-        return conn.execute(
-            "SELECT date, description, category, amount FROM expenses "
-            "WHERE user_id = ? ORDER BY date DESC, id DESC LIMIT ?",
-            (user_id, limit),
-        ).fetchall()

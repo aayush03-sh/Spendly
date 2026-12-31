@@ -85,7 +85,7 @@ def test_demo_user_summary(tmp_path, monkeypatch):
     db.seed_db()
     page = sign_in("demo@spendly.com", "demo123").get("/profile").text
     assert stats(page) == ["₹6,099.25", "8", "Shopping"]
-    assert len(rows(page)) == 5
+    assert len(rows(page)) == 8
 
 
 def test_empty_state(client):
@@ -95,14 +95,15 @@ def test_empty_state(client):
     assert "<table" not in page
 
 
-def test_latest_five_expenses_newest_first(client):
-    for day, description in [(5, "e"), (1, "a"), (3, "c"), (3, "d"), (9, "f"), (2, "b")]:
-        add_expense(date=f"2026-01-0{day}", description=description)
+def test_latest_ten_expenses_newest_first(client):
+    # Added out of order. "c" and "d" share a date, so "d", added later, comes first.
+    days = {"h": 8, "a": 1, "c": 3, "d": 3, "k": 11, "b": 2, "e": 5, "g": 7, "f": 6, "j": 10, "i": 9}
+    for description, day in days.items():
+        add_expense(date=f"2026-01-{day:02}", description=description)
 
     page = client.get("/profile").text
-    # "c" and "d" share a date, so the one added later comes first.
-    assert [row[1] for row in rows(page)] == ["f", "e", "d", "c", "b"]
-    assert stats(page)[1] == "6"
+    assert [row[1] for row in rows(page)] == list("kjihgfedcb")
+    assert stats(page)[1] == "11"
 
 
 def test_expense_formatting(client):
