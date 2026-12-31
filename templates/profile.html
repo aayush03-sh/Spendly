@@ -8,32 +8,32 @@
     <div class="profile-container">
 
         <div class="profile-card profile-account">
-            <span class="profile-avatar" aria-hidden="true">{{ g.user.name[0] | upper }}</span>
+            <span class="profile-avatar" aria-hidden="true">{{ user.name[0] | upper }}</span>
             <div class="profile-identity">
-                <h1 class="profile-name">{{ g.user.name }}</h1>
-                <p class="profile-email">{{ g.user.email }}</p>
-                <p class="profile-since">Member since {{ member_since }}</p>
+                <h1 class="profile-name">{{ user.name }}</h1>
+                <p class="profile-email">{{ user.email }}</p>
+                <p class="profile-since">Member since {{ user.member_since }}</p>
             </div>
         </div>
 
         <dl class="profile-stats">
             <div class="profile-card">
                 <dt class="profile-stat-label">Total spent</dt>
-                <dd class="profile-stat-value">{{ summary.total | rupees }}</dd>
+                <dd class="profile-stat-value">{{ summary.total_spent | rupees }}</dd>
             </div>
             <div class="profile-card">
                 <dt class="profile-stat-label">Number of expenses</dt>
-                <dd class="profile-stat-value">{{ summary["count"] }}</dd>
+                <dd class="profile-stat-value">{{ summary.transaction_count }}</dd>
             </div>
             <div class="profile-card">
                 <dt class="profile-stat-label">Top category</dt>
-                <dd class="profile-stat-value">{{ summary.top_category or "—" }}</dd>
+                <dd class="profile-stat-value">{{ summary.top_category }}</dd>
             </div>
         </dl>
 
         <section class="profile-card">
             <h2 class="profile-heading">Recent expenses</h2>
-            {% if expenses %}
+            {% if transactions %}
             <div class="profile-table-wrap">
                 <table class="profile-table">
                     <thead>
@@ -45,12 +45,12 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {% for expense in expenses %}
+                        {% for transaction in transactions %}
                         <tr>
-                            <td class="profile-date">{{ expense.date | short_date }}</td>
-                            <td>{{ expense.description or "—" }}</td>
-                            <td>{{ expense.category }}</td>
-                            <td class="profile-amount">{{ expense.amount | rupees }}</td>
+                            <td class="profile-date">{{ transaction.date | short_date }}</td>
+                            <td>{{ transaction.description or "—" }}</td>
+                            <td>{{ transaction.category }}</td>
+                            <td class="profile-amount">{{ transaction.amount | rupees }}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -58,6 +58,24 @@
             </div>
             {% else %}
             <p class="profile-empty">No expenses yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="profile-card">
+            <h2 class="profile-heading">Spending by category</h2>
+            {% if categories %}
+            <ul class="profile-categories">
+                {% for category in categories %}
+                <li class="profile-category">
+                    <span class="profile-category-name">{{ category.name }}</span>
+                    <span class="profile-category-amount">{{ category.amount | rupees }}</span>
+                    <span class="profile-category-pct">{{ category.pct }}%</span>
+                    <progress class="profile-category-bar" max="100" value="{{ category.pct }}" aria-label="{{ category.name }} share of spending"></progress>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="profile-empty">No spending to break down yet.</p>
             {% endif %}
         </section>
 
