@@ -25,6 +25,7 @@ Database tests point `db.DB_PATH` at a temporary file, so they never touch the d
 - **Working:** the landing, terms and privacy pages, and registration (Step 2). `POST /register` validates the form, creates the user and redirects to `/login?registered=1`, which shows a success notice; it does not sign the user in.
 - **Login and logout (Step 3, done):** `POST /login` checks the credentials, stores `user_id` in the session and redirects to `/profile`. `/logout` accepts POST only. Signed-in users who open `/login` or `/register` are redirected to `/profile`. There is no `login_required` helper yet.
 - **Profile (Steps 4 and 5, done):** `/profile` is read-only and shows the signed-in user's account details, spending summary, 10 latest expenses and spending by category. Its data comes from `database/queries.py`, which returns plain dicts and has no Flask imports: `get_user_by_id()`, `get_summary_stats()`, `get_recent_transactions()` and `get_category_breakdown()`. Signed-out visitors are redirected to `/login`.
+- **Date filter (Step 6, done):** `/profile` accepts `date_from` and `date_to` (`YYYY-MM-DD`, inclusive), which limit the summary, expenses and category breakdown together. If either is missing or malformed, all expenses are shown; reversed dates also flash an error, which `profile.html` displays. The presets are built by `date_presets()` in `app.py`.
 - **Stubbed in `app.py`:** `/expenses/add` (Step 7), `/expenses/<id>/edit` (Step 8) and `/expenses/<id>/delete` (Step 9) return placeholder strings.
 - **Database (Step 1, done):** `database/db.py` provides `get_db()` (the caller must close the connection), `init_db()`, `seed_db()`, `create_user()`, `get_user_by_email()` and `get_user_by_id()` for the `users` and `expenses` tables. `python app.py` runs `init_db()` and `seed_db()` at startup; importing `app` or using `flask run` does not, so registering and signing in fail until `python app.py` has created the tables once. Seeding is skipped once any user exists. The demo login is `demo@spendly.com` / `demo123`. The file is `expense_tracker.db` in the repo root (gitignored); only `/profile` reads the `expenses` table so far, and no route writes to it.
 
@@ -39,3 +40,16 @@ Database tests point `db.DB_PATH` at a temporary file, so they never touch the d
 - `static/js/main.js` loads on every page. Page-specific scripts go in their own file, loaded through the `scripts` block (see `landing.js`).
 - All styles are in the single file `static/css/style.css`, split by section comments, with design tokens as CSS variables in `:root`. Landing page styles were deliberately merged into it, so don't add a separate per-page stylesheet.
 - The landing hero uses the `landing-*` classes, with its own colors scoped on `.landing-hero`. The older `.hero*` and `.mock-*` rules in `style.css` are left over from the previous design and no template uses them.
+
+## Subagents
+
+Project subagents live in `.claude/agents/`. After implementing any feature, invoke them in this order:
+
+1. `spendly-test-writer` writes the feature's pytest cases from its spec in `.claude/specs/`, not from the implementation. Give it the spec path, and don't describe how the code works.
+2. `spendly-test-runner` runs those tests and explains any failures. It edits nothing.
+3. `spendly-security-reviewer` and `spendly-quality-reviewer` review the diff once the tests pass. They can run at the same time and edit nothing.
+4. `spendly-reviewer` checks the diff against the spec and this file. It reports findings and edits nothing.
+
+`/test-feature <spec-name>` runs steps 1 and 2, and `/code-review-feature <spec-name>` runs step 3. `/ship-feature` commits, pushes and prepares the pull request; only the user starts it.
+
+When a spec-based test fails, fix the code or clarify the spec; don't weaken the test to match the code.
