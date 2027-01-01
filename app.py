@@ -4,6 +4,7 @@ import secrets
 import sqlite3
 from calendar import monthrange
 from datetime import date, datetime
+from decimal import Decimal
 
 from flask import (
     Flask,
@@ -19,6 +20,8 @@ from werkzeug.security import check_password_hash
 
 from database import queries
 from database.db import (
+    CATEGORIES,
+    create_expense,
     create_user,
     get_user_by_email,
     get_user_by_id,
@@ -36,6 +39,11 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 # Only catches obvious mistakes; it doesn't prove the address exists.
 EMAIL_PATTERN = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
 MIN_PASSWORD_LENGTH = 8
+
+# Decimal() alone would also accept "nan", "1e5" and "1_000".
+AMOUNT_PATTERN = re.compile(r"[0-9]*(\.[0-9]{1,2})?")
+MAX_AMOUNT = 10_000_000
+MAX_DESCRIPTION_LENGTH = 200
 
 
 def registration_error(name, email, password):
@@ -57,6 +65,23 @@ def parse_date(value):
         return datetime.strptime(value.strip(), "%Y-%m-%d").date().isoformat()
     except ValueError:
         return None
+
+
+def expense_error(amount, category, expense_date, description):
+    """Return a message for the first problem found, or None if all is well."""
+    if not amount or not category or not expense_date:
+        return "Please fill in the amount, category and date."
+    if not AMOUNT_PATTERN.fullmatch(amount) or Decimal(amount) <= 0:
+        return "Amount must be a number above 0 with up to 2 decimal places."
+    if Decimal(amount) > MAX_AMOUNT:
+        return f"Amount can't be more than ₹{MAX_AMOUNT:,}."
+    if category not in CATEGORIES:
+        return "Please choose a category from the list."
+    if parse_date(expense_date) is None:
+        return "Please enter a valid date."
+    if len(description) > MAX_DESCRIPTION_LENGTH:
+        return f"Description can't be longer than {MAX_DESCRIPTION_LENGTH} characters."
+    return None
 
 
 def requested_period(args):
@@ -221,14 +246,51 @@ def privacy():
     return render_template("privacy.html")
 
 
+@app.route("/expenses/add", methods=["GET", "POST"])
+def add_expense():
+    if g.user is None:
+        return redirect(url_for("login"))
+
+    error = None
+    status = 200
+    expense = {"date": date.today().isoformat()}
+    if request.method == "POST":
+        expense = {
+            field: request.form.get(field, "").strip()
+            for field in ("amount", "category", "date", "description")
+        }
+        error = expense_error(
+            expense["amount"],
+            expense["category"],
+            expense["date"],
+            expense["description"],
+        )
+        if error is None:
+            create_expense(
+                g.user["id"],
+                float(expense["amount"]),
+                expense["category"],
+                parse_date(expense["date"]),
+                expense["description"] or None,
+            )
+            flash("Expense added.", "success")
+            return redirect(url_for("profile"))
+        status = 400
+
+    page = render_template(
+        "add_expense.html",
+        error=error,
+        expense=expense,
+        categories=CATEGORIES,
+        max_amount=MAX_AMOUNT,
+        max_description_length=MAX_DESCRIPTION_LENGTH,
+    )
+    return page, status
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/expenses/add")
-def add_expense():
-    return "Add expense — coming in Step 7"
-
 
 @app.route("/expenses/<int:id>/edit")
 def edit_expense(id):

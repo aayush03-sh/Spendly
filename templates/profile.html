@@ -7,6 +7,10 @@
 <section class="profile-section">
     <div class="profile-container">
 
+        {% for message in get_flashed_messages(category_filter=["success"]) %}
+        <p class="profile-success" role="status">{{ message }}</p>
+        {% endfor %}
+
         <div class="profile-card profile-account">
             <span class="profile-avatar" aria-hidden="true">{{ user.name[0] | upper }}</span>
             <div class="profile-identity">
@@ -17,7 +21,7 @@
         </div>
 
         <section class="profile-card profile-filter" aria-label="Filter by date">
-            {% for message in get_flashed_messages() %}
+            {% for message in get_flashed_messages(category_filter=["message"]) %}
             <p class="profile-filter-error" role="alert">{{ message }}</p>
             {% endfor %}
 
@@ -61,7 +65,10 @@
         </dl>
 
         <section class="profile-card">
-            <h2 class="profile-heading">Recent expenses</h2>
+            <div class="profile-card-header">
+                <h2 class="profile-heading">Recent expenses</h2>
+                <a href="{{ url_for('add_expense') }}" class="btn-primary">Add expense</a>
+            </div>
             {% if transactions %}
             <div class="profile-table-wrap">
                 <table class="profile-table">
