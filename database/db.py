@@ -27,6 +27,17 @@ CREATE TABLE IF NOT EXISTS expenses (
 );
 """
 
+# The categories an expense can have, in the order the form lists them.
+CATEGORIES = (
+    "Food",
+    "Transport",
+    "Bills",
+    "Health",
+    "Entertainment",
+    "Shopping",
+    "Other",
+)
+
 # (day of month, amount in rupees, category, description)
 SAMPLE_EXPENSES = [
     (1, 1450.00, "Bills", "Electricity bill"),
@@ -89,6 +100,16 @@ def create_user(name, email, password):
         return conn.execute(
             "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
             (name, email, generate_password_hash(password)),
+        ).lastrowid
+
+
+def create_expense(user_id, amount, category, date, description=None):
+    """Insert an expense and return its id. The date is a "YYYY-MM-DD" string."""
+    with closing(get_db()) as conn, conn:
+        return conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, amount, category, date, description),
         ).lastrowid
 
 
