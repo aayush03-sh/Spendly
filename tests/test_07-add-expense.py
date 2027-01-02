@@ -474,7 +474,7 @@ def test_new_expense_appears_on_profile_and_raises_totals(client):
     page = get_profile(client)
     assert stats(page) == ["₹650.50", "3", "Food"]
     assert category_totals(page) == {"Food": "₹350.50", "Transport": "₹300.00"}
-    assert rows(page)[0] == ["15 Feb 2020", "Lunch", "Food", "₹250.50"]
+    assert rows(page)[0][:4] == ["15 Feb 2020", "Lunch", "Food", "₹250.50"]
 
 
 @pytest.mark.parametrize("category", CATEGORIES)

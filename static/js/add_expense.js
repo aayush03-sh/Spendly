@@ -1,4 +1,4 @@
-// Add expense form: a double-click must not save the expense twice
+// Add and edit expense forms: a double-click must not submit the form twice
 
 const expenseForm = document.getElementById("expense-form");
 const submitButton = expenseForm.querySelector("button[type=submit]");

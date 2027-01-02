@@ -8,6 +8,7 @@ from decimal import Decimal
 
 from flask import (
     Flask,
+    abort,
     flash,
     g,
     redirect,
@@ -28,6 +29,7 @@ from database.db import (
     init_db,
     seed_db,
 )
+from database.queries import get_expense_by_id, update_expense
 
 app = Flask(__name__)
 # The key signs the session cookie, so it must never be committed. The random
@@ -67,9 +69,9 @@ def parse_date(value):
         return None
 
 
-def expense_error(amount, category, expense_date, description):
+def expense_error(amount, category, date, description):
     """Return a message for the first problem found, or None if all is well."""
-    if not amount or not category or not expense_date:
+    if not amount or not category or not date:
         return "Please fill in the amount, category and date."
     if not AMOUNT_PATTERN.fullmatch(amount) or Decimal(amount) <= 0:
         return "Amount must be a number above 0 with up to 2 decimal places."
@@ -77,11 +79,32 @@ def expense_error(amount, category, expense_date, description):
         return f"Amount can't be more than ₹{MAX_AMOUNT:,}."
     if category not in CATEGORIES:
         return "Please choose a category from the list."
-    if parse_date(expense_date) is None:
+    if parse_date(date) is None:
         return "Please enter a valid date."
     if len(description) > MAX_DESCRIPTION_LENGTH:
         return f"Description can't be longer than {MAX_DESCRIPTION_LENGTH} characters."
     return None
+
+
+def submitted_expense():
+    """Return the expense form's fields as entered, without surrounding spaces."""
+    return {
+        field: request.form.get(field, "").strip()
+        for field in ("amount", "category", "date", "description")
+    }
+
+
+def expense_form(template, expense, error=None):
+    """Return the add or edit form and its status, which is 400 if there is an error."""
+    page = render_template(
+        template,
+        error=error,
+        expense=expense,
+        categories=CATEGORIES,
+        max_amount=MAX_AMOUNT,
+        max_description_length=MAX_DESCRIPTION_LENGTH,
+    )
+    return page, 400 if error else 200
 
 
 def requested_period(args):
@@ -251,51 +274,63 @@ def add_expense():
     if g.user is None:
         return redirect(url_for("login"))
 
-    error = None
-    status = 200
-    expense = {"date": date.today().isoformat()}
-    if request.method == "POST":
-        expense = {
-            field: request.form.get(field, "").strip()
-            for field in ("amount", "category", "date", "description")
-        }
-        error = expense_error(
-            expense["amount"],
-            expense["category"],
-            expense["date"],
-            expense["description"],
-        )
-        if error is None:
-            create_expense(
-                g.user["id"],
-                float(expense["amount"]),
-                expense["category"],
-                parse_date(expense["date"]),
-                expense["description"] or None,
-            )
-            flash("Expense added.", "success")
-            return redirect(url_for("profile"))
-        status = 400
+    if request.method == "GET":
+        return expense_form("add_expense.html", {"date": date.today().isoformat()})
 
-    page = render_template(
-        "add_expense.html",
-        error=error,
-        expense=expense,
-        categories=CATEGORIES,
-        max_amount=MAX_AMOUNT,
-        max_description_length=MAX_DESCRIPTION_LENGTH,
+    expense = submitted_expense()
+    error = expense_error(**expense)
+    if error:
+        return expense_form("add_expense.html", expense, error)
+
+    create_expense(
+        g.user["id"],
+        float(expense["amount"]),
+        expense["category"],
+        parse_date(expense["date"]),
+        expense["description"] or None,
     )
-    return page, status
+    flash("Expense added.", "success")
+    return redirect(url_for("profile"))
+
+
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
+def edit_expense(id):
+    if g.user is None:
+        return redirect(url_for("login"))
+
+    saved = get_expense_by_id(id, g.user["id"])
+    if saved is None:
+        # Same response for another user's expense, so it doesn't reveal that it exists.
+        abort(404)
+
+    if request.method == "GET":
+        saved["amount"] = f"{saved['amount']:.2f}"
+        saved["description"] = saved["description"] or ""
+        return expense_form("edit_expense.html", saved)
+
+    expense = submitted_expense()
+    error = expense_error(**expense)
+    if error:
+        return expense_form("edit_expense.html", {**expense, "id": id}, error)
+
+    updated = update_expense(
+        id,
+        g.user["id"],
+        float(expense["amount"]),
+        expense["category"],
+        parse_date(expense["date"]),
+        expense["description"] or None,
+    )
+    if not updated:
+        # It was deleted after the check above.
+        abort(404)
+    flash("Expense updated.", "success")
+    return redirect(url_for("profile"))
 
 
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/expenses/<int:id>/edit")
-def edit_expense(id):
-    return "Edit expense — coming in Step 8"
-
 
 @app.route("/expenses/<int:id>/delete")
 def delete_expense(id):
