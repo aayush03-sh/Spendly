@@ -108,7 +108,8 @@ def test_latest_ten_expenses_newest_first(client):
 
 def test_expense_formatting(client):
     add_expense(1234.5, "Bills", "2026-12-05")
-    assert rows(client.get("/profile").text) == [["5 Dec 2026", "—", "Bills", "₹1,234.50"]]
+    [row] = rows(client.get("/profile").text)
+    assert row[:4] == ["5 Dec 2026", "—", "Bills", "₹1,234.50"]
 
 
 def test_other_users_expenses_excluded(client):

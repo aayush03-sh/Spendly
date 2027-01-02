@@ -1,4 +1,4 @@
-"""Read-only queries behind the profile page. No Flask imports here."""
+"""Queries behind the profile page and the edit form. No Flask imports here."""
 
 from contextlib import closing
 from datetime import datetime
@@ -37,11 +37,37 @@ def get_recent_transactions(user_id, limit=10, date_from=None, date_to=None):
     condition, dates = _date_condition(date_from, date_to)
     with closing(get_db()) as conn:
         rows = conn.execute(
-            "SELECT date, description, category, amount FROM expenses "
+            "SELECT id, date, description, category, amount FROM expenses "
             "WHERE user_id = ?" + condition + " ORDER BY date DESC, id DESC LIMIT ?",
             (user_id, *dates, limit),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def get_expense_by_id(expense_id, user_id):
+    """Return the expense as a dict, or None if the user has no such expense."""
+    with closing(get_db()) as conn:
+        try:
+            row = conn.execute(
+                "SELECT id, amount, category, date, description FROM expenses "
+                "WHERE id = ? AND user_id = ?",
+                (expense_id, user_id),
+            ).fetchone()
+        except OverflowError:
+            # The id is too large for SQLite, so no expense can have it.
+            return None
+    return dict(row) if row else None
+
+
+def update_expense(expense_id, user_id, amount, category, date, description):
+    """Update the expense. Return False if the user has no such expense."""
+    with closing(get_db()) as conn, conn:
+        updated = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? "
+            "WHERE id = ? AND user_id = ?",
+            (amount, category, date, description, expense_id, user_id),
+        ).rowcount
+    return updated > 0
 
 
 def get_summary_stats(user_id, date_from=None, date_to=None):

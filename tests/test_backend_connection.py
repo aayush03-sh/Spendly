@@ -93,7 +93,7 @@ def test_top_category_tie_goes_to_first_name(new_id):
 def test_recent_transactions(demo_id):
     transactions = queries.get_recent_transactions(demo_id)
     assert len(transactions) == 8
-    assert all(set(t) == {"date", "description", "category", "amount"} for t in transactions)
+    assert all(set(t) == {"id", "date", "description", "category", "amount"} for t in transactions)
     dates = [t["date"] for t in transactions]
     assert dates == sorted(dates, reverse=True)
 
